@@ -11,3 +11,6 @@ Thumbs.db
 venv/
 env/
 .env/
+
+# Cache files
+cache/*.json
