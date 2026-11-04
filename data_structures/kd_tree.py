@@ -1,5 +1,6 @@
 import math
 import heapq
+import itertools
 
 class KDTreeNode:
     def __init__(self, point, axis, left=None, right=None, data=None):
@@ -11,7 +12,7 @@ class KDTreeNode:
 
 class KDTree:
     def __init__(self, points):
-        self.root = self._build(points, 0)
+        self.root = self._build(list(points), 0)
 
     def _build(self, points, depth):
         if not points: return None
@@ -27,15 +28,17 @@ class KDTree:
         )
 
     def nearest_neighbor(self, target, k=1):
-        best = []
+        best = []  # max-heap of (-dist, tiebreak, data), root holds the worst of the k best
+        counter = itertools.count()
+
         def search(node):
             if node is None: return
             dist = math.hypot(node.point[0] - target[0], node.point[1] - target[1])
             if len(best) < k:
-                heapq.heappush(best, (-dist, node.data))
+                heapq.heappush(best, (-dist, next(counter), node.data))
             elif dist < -best[0][0]:
                 heapq.heappop(best)
-                heapq.heappush(best, (-dist, node.data))
+                heapq.heappush(best, (-dist, next(counter), node.data))
             axis = node.axis
             diff = target[axis] - node.point[axis]
             close = node.left if diff < 0 else node.right
@@ -47,6 +50,5 @@ class KDTree:
         search(self.root)
         result = []
         while best:
-            _, data = heapq.heappop(best)
-            result.append(data)
+            result.append(heapq.heappop(best)[2])
         return result[::-1]

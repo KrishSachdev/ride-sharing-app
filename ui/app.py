@@ -7,7 +7,10 @@ class RideSharingApp:
         self.root = root
         self.root.title("OSM Ride-Sharing")
         self.root.configure(bg=BG_PRIMARY)
-        self.root.state('zoomed')
+        try:
+            self.root.state('zoomed')  # Windows / some Linux WMs
+        except tk.TclError:
+            self.root.geometry("1400x900")
         self._configure_styles()
         self._build_ui()
 
@@ -41,4 +44,4 @@ class RideSharingApp:
         
         footer = tk.Frame(self.root, bg=BG_SECONDARY, height=28)
         footer.pack(fill=tk.X)
-        tk.Label(footer, text="  Antigravity │ OpenStreetMap │ Dijkstra │ KD-Tree", font=FONT_TINY, bg=BG_SECONDARY, fg=TEXT_MUTED).pack(side=tk.LEFT, pady=4)
+        tk.Label(footer, text="  Ride-Sharing Simulator │ OpenStreetMap │ Dijkstra · A* │ KD-Tree", font=FONT_TINY, bg=BG_SECONDARY, fg=TEXT_MUTED).pack(side=tk.LEFT, pady=4)

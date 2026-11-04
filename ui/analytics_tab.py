@@ -21,6 +21,12 @@ def _ensure_mpl():
         apply_mpl_style()
         _mpl_imported = True
 
+# Fixed palette so each algorithm keeps its color regardless of the order
+# results arrive in.
+ALGO_ORDER = ["Brute Force", "Dijkstra", "A*"]
+ALGO_TIME_COLORS = {"Brute Force": DANGER, "Dijkstra": ACCENT_SECONDARY, "A*": ACCENT_PRIMARY}
+ALGO_EXP_COLORS = {"Brute Force": WARNING, "Dijkstra": INFO, "A*": "#c084fc"}
+
 class AnalyticsTab:
     def __init__(self, parent, app_ref):
         self.parent = parent
@@ -33,7 +39,10 @@ class AnalyticsTab:
         ctrl = tk.Frame(self.parent, bg=BG_PRIMARY)
         ctrl.pack(fill=tk.X, padx=12, pady=(10, 4))
         tk.Label(ctrl, text="📊 Analytics Dashboard", font=FONT_SUBHEADING, bg=BG_PRIMARY, fg=TEXT_PRIMARY).pack(side=tk.LEFT)
+        self.count_var = tk.StringVar(value="0 requests recorded")
+        tk.Label(ctrl, textvariable=self.count_var, font=FONT_SMALL_ITALIC, bg=BG_PRIMARY, fg=TEXT_SECONDARY).pack(side=tk.LEFT, padx=12)
         btn_s = get_button_style()
+        tk.Button(ctrl, text="🗑 Clear Data", command=self.clear_data, **btn_s).pack(side=tk.RIGHT, padx=4)
         tk.Button(ctrl, text="⟳ Refresh Data", command=self.refresh_all, **btn_s).pack(side=tk.RIGHT, padx=4)
 
         self.fig = Figure(figsize=(14, 6), dpi=96)
@@ -60,11 +69,21 @@ class AnalyticsTab:
 
     def on_result_update(self, result):
         self.algo_results.append(result)
+        self.refresh_all()  # keep charts live; no manual refresh needed
+
+    def on_results_update(self, results):
+        self.algo_results.extend(results)
+        self.refresh_all()
+
+    def clear_data(self):
+        self.algo_results.clear()
+        self.count_var.set("0 requests recorded")
+        for ax in self.axes.flat: ax.clear()
+        self._draw_placeholders()
 
     def refresh_all(self):
-        if not self.app.map_tab: return
+        self.count_var.set(f"{len(self.algo_results)} requests recorded")
         for ax in self.axes.flat: ax.clear()
-        
         self._plot_algo_bar(self.axes[0], self.axes[1])
         self.canvas_widget.draw()
 
@@ -90,13 +109,13 @@ class AnalyticsTab:
             agg_t[clean_nm] = agg_t.get(clean_nm, 0) + r['elapsed_ms']
             agg_e[clean_nm] = agg_e.get(clean_nm, 0) + r['expanded']
             cnt[clean_nm] = cnt.get(clean_nm, 0) + 1
-            
-        names = list(cnt.keys())
+
+        names = [n for n in ALGO_ORDER if n in cnt] + [n for n in cnt if n not in ALGO_ORDER]
         times = [agg_t[n]/cnt[n] for n in names]
         expanded = [agg_e[n]/cnt[n] for n in names]
-        
-        c_time = [ACCENT_PRIMARY, ACCENT_SECONDARY, DANGER][:len(names)]
-        c_exp = [INFO, WARNING, '#c084fc'][:len(names)]
+
+        c_time = [ALGO_TIME_COLORS.get(n, ACCENT_PRIMARY) for n in names]
+        c_exp = [ALGO_EXP_COLORS.get(n, INFO) for n in names]
         
         w = 0.5
         bars1 = ax1.bar(names, times, width=w, color=c_time, alpha=0.85)

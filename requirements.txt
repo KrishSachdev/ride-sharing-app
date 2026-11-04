@@ -1,0 +1,4 @@
+osmnx>=2.0
+networkx>=3.0
+tkintermapview>=1.29
+matplotlib>=3.7
